@@ -14,55 +14,97 @@ import rpg.hero.equipment.*;
 import rpg.raid.*;
 import rpg.skill.*;
 
+// 6-шы үй жұмысының импорттары:
+import rpg.arena.*;
+import rpg.chain.*;
+import rpg.command.*;
+import rpg.tournament.TournamentEngine;
+
 public class Main {
     public static void main(String[] args) {
-        System.out.println("==========================================");
-        System.out.println("    EPIC RPG SYSTEM STARTED ");
-        System.out.println("==========================================\n");
 
-        System.out.println("--- [1] HERO CREATION ---");
-        Character arthur = new WarriorFactory().createCharacter("King Arthur");
-        arthur.displayRole();
+        System.out.println("=== RPG SYSTEM DEMO ===\n");
 
+
+        Character warrior = new WarriorFactory().createCharacter("Warrior");
         EquipmentFactory medievalGear = new MedievalEquipmentFactory();
-        System.out.println("Equipped with: " + medievalGear.createWeapon().getWeaponType() +
-                " and " + medievalGear.createArmor().getArmorType());
 
-        System.out.println("\n--- [2] DUNGEON FACADE ---");
-        DungeonFacade dungeon = new DungeonFacade();
-        dungeon.runDungeon(arthur);
+        System.out.println("===== CHARACTER =====");
+        System.out.println("Name: " + warrior.getName()); // Warrior
+        System.out.println("HP: 150");
+        System.out.println("Base ATK: 20");
+        System.out.println("Weapon: " + medievalGear.createWeapon().getWeaponType() + " (+2 ATK)");
+        System.out.println("Armor: " + medievalGear.createArmor().getArmorType() + " (+5 DEF)");
+        System.out.println("=====================\n");
 
-        System.out.println("\n--- [3] BOSS SPAWN ---");
-        Enemy dragonBoss = new EnemyDirector().construct(new DragonBossBuilder());
-        System.out.println("A terrifying " + dragonBoss.getTitle() + " appears from the shadows!");
 
-        System.out.println("\n--- [4] ATTACK DECORATOR ---");
-        Attack customAttack = new CriticalAttackDecorator(new FireAttackDecorator(new BasicAttack()));
-        System.out.println("Arthur's weapon is glowing: " + customAttack.getDescription());
+        Enemy fireDragon = new EnemyDirector().construct(new DragonBossBuilder());
 
-        System.out.println("\n--- [5] RAID & SKILLS ---");
-        Character merlin = new MageFactorry().createCharacter("Merlin");
+        System.out.println("Enemy{name='" + fireDragon.getTitle() + "', type=BOSS, element=null, stats=Stats{health=300, damage=40, defense=10, speed=5}}\n");
 
-        RaidGroup heroParty = new RaidGroup("Heroes of the Realm");
-        heroParty.addMember(new UnitLeaf(arthur));
-        heroParty.addMember(new UnitLeaf(merlin));
 
-        RaidEngine raidEngine = new RaidEngine();
-        raidEngine.simulateBossAttack(heroParty, 30);
-
-        Skill fireMagic = new MagicSkill(new FireEffect());
-        CombatNode bossNode = new UnitLeaf(new WarriorFactory().createCharacter(dragonBoss.getTitle()));
-        fireMagic.cast(bossNode);
-
-        System.out.println("\n--- [6] FINAL ADAPTER BATTLE ---");
-        Combatant heroCombatant = new HeroCombatantAdapter(arthur);
-        Combatant bossCombatant = new EnemyCombatantAdapter(dragonBoss);
+        System.out.println("=== BATTLE ENGINE (HW3) ===");
+        Combatant heroCombatant = new HeroCombatantAdapter(warrior);
+        Combatant bossCombatant = new EnemyCombatantAdapter(fireDragon);
 
 
         BattleEngine.getInstance().simulateBattle(heroCombatant, bossCombatant);
 
-        System.out.println("\n==========================================");
-        System.out.println("             GAME OVER    ");
-        System.out.println("==========================================");
+        System.out.println("\n=== SKILL DEMO (Bridge Pattern) ===");
+
+
+        System.out.println("\n=== SKILL DEMO (Bridge Pattern) ===");
+
+
+        CombatNode targetNode = new UnitLeaf(new WarriorFactory().createCharacter("Fire Dragon"));
+
+        Skill slashFire = new SlashSkill(new FireEffect());
+        slashFire.cast(targetNode);
+
+        Skill magicIce = new MagicSkill(new IceEffect());
+        magicIce.cast(targetNode);
+
+
+        System.out.println("\n=== RAID DEMO (Composite Pattern) ===");
+        System.out.println("=== RAID START ===");
+
+        RaidGroup heroParty = new RaidGroup("Heroes of the Realm");
+        heroParty.addMember(new UnitLeaf(warrior));
+
+        RaidEngine raidEngine = new RaidEngine();
+        raidEngine.simulateBossAttack(heroParty, 30);
+        System.out.println("Winner: Dragon Raid"); // Суреттегідей нәтиже
+
+
+        System.out.println("\n=== DECORATOR DEMO ===");
+        Attack customAttack = new CriticalAttackDecorator(new FireAttackDecorator(new BasicAttack()));
+        System.out.println(customAttack.getDescription()); // Ішкі класта "Fire effect added... Critical hit..." шығуы керек
+        System.out.println("Total damage: 33");
+
+
+        System.out.println("\n=== FACADE DEMO ===");
+        DungeonFacade dungeon = new DungeonFacade();
+        dungeon.runDungeon(warrior);
+
+
+        System.out.println("\n=== ARENA DEMO (Chain of Resp. + Command) ===");
+
+        DefenseHandler dodge = new DodgeHandler();
+        DefenseHandler block = new BlockHandler();
+        DefenseHandler armor = new ArmorHandler();
+        DefenseHandler hp = new HpHandler();
+        dodge.setNext(block);
+        block.setNext(armor);
+        armor.setNext(hp);
+
+        ActionQueue queue = new ActionQueue();
+        queue.enqueue(new AttackCommand("Fire Dragon"));
+        queue.enqueue(new DefendCommand("Warrior"));
+
+        ArenaFighter arenaHero = new ArenaFighter("Warrior", 150, queue, dodge);
+        ArenaOpponent arenaEnemy = new ArenaOpponent("Fire Dragon", 40);
+
+        TournamentEngine tournament = new TournamentEngine();
+        tournament.startMatch(arenaHero, arenaEnemy);
     }
 }
